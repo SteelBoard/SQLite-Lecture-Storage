@@ -1,5 +1,5 @@
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QListWidget,
-                               QLineEdit, QPushButton, QLabel)
+                               QLineEdit, QPushButton, QLabel, QComboBox)
 from PySide6.QtCore import Qt
 from ui.database_layout import DatabaseLayout
 
@@ -20,15 +20,25 @@ class MainLayout(QWidget):
         self.search_input.setPlaceholderText("Поиск по названию, предмету или содержанию...")
         self.search_input.textChanged.connect(self.search_lectures)
 
-        search_btn = QPushButton("Найти")
-        search_btn.clicked.connect(self.search_lectures)
+        self.sort_combo = QComboBox()
+        self.sort_combo.addItems([
+            "По дате (новые сначала)",
+            "По дате (старые сначала)",
+            "По названию (А-Я)",
+            "По названию (Я-А)",
+            "По предмету (А-Я)",
+            "По предмету (Я-А)"
+        ])
+        self.sort_combo.currentIndexChanged.connect(self.load_lectures)
 
         clear_btn = QPushButton("Очистить")
         clear_btn.clicked.connect(self.clear_search)
 
+        search_layout.addWidget(QLabel("Сортировка:"))
+        search_layout.addWidget(self.sort_combo)
+
         search_layout.addWidget(QLabel("Поиск:"))
         search_layout.addWidget(self.search_input, 1)
-        search_layout.addWidget(search_btn)
         search_layout.addWidget(clear_btn)
 
         # Основная область
@@ -61,6 +71,8 @@ class MainLayout(QWidget):
         query = self.search_input.text().strip()
 
         from database.models import Lecture
+        from sqlalchemy import asc, desc
+
         if query:
             lectures = self.db_session.query(Lecture).filter(
                 Lecture.title.ilike(f"%{query}%") |
@@ -70,12 +82,57 @@ class MainLayout(QWidget):
         else:
             lectures = self.db_session.query(Lecture).all()
 
-        self.update_lectures_list(lectures)
+        # Применяем сортировку и избранные вверху
+        sort_option = self.sort_combo.currentIndex()
+
+        if sort_option == 0:  # новые сначала
+            lectures.sort(key=lambda x: x.id, reverse=True)
+        elif sort_option == 1:  # старые сначала
+            lectures.sort(key=lambda x: x.id)
+        elif sort_option == 2:  # название А-Я
+            lectures.sort(key=lambda x: x.title or "")
+        elif sort_option == 3:  # название Я-А
+            lectures.sort(key=lambda x: x.title or "", reverse=True)
+        elif sort_option == 4:  # предмет А-Я
+            lectures.sort(key=lambda x: x.subject or "")
+        elif sort_option == 5:  # предмет Я-А
+            lectures.sort(key=lambda x: x.subject or "", reverse=True)
+
+        # Избранные вверху
+        favorite_lectures = [l for l in lectures if l.is_favourite]
+        other_lectures = [l for l in lectures if not l.is_favourite]
+
+        sorted_lectures = favorite_lectures + other_lectures
+        self.update_lectures_list(sorted_lectures)
 
     def load_lectures(self):
         from database.models import Lecture
-        lectures = self.db_session.query(Lecture).all()
-        self.update_lectures_list(lectures)
+        from sqlalchemy import asc, desc
+
+        # Определяем порядок сортировки
+        sort_option = self.sort_combo.currentIndex()
+
+        query = self.db_session.query(Lecture)
+
+        if sort_option == 0:  # новые сначала
+            lectures = query.order_by(desc(Lecture.id)).all()
+        elif sort_option == 1:  # старые сначала
+            lectures = query.order_by(asc(Lecture.id)).all()
+        elif sort_option == 2:  # название А-Я
+            lectures = query.order_by(asc(Lecture.title)).all()
+        elif sort_option == 3:  # название Я-А
+            lectures = query.order_by(desc(Lecture.title)).all()
+        elif sort_option == 4:  # предмет А-Я
+            lectures = query.order_by(asc(Lecture.subject)).all()
+        elif sort_option == 5:  # предмет Я-А
+            lectures = query.order_by(desc(Lecture.subject)).all()
+
+        # Избранные вверху независимо от сортировки
+        favorite_lectures = [l for l in lectures if l.is_favourite]
+        other_lectures = [l for l in lectures if not l.is_favourite]
+
+        sorted_lectures = favorite_lectures + other_lectures
+        self.update_lectures_list(sorted_lectures)
 
     def update_lectures_list(self, lectures):
         self.lectures_list.clear()
