@@ -1,7 +1,7 @@
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMainWindow
 
-from ui.main_ui import MainLayout
+from ui.main_layout import MainLayout
 
 
 class MainWindow(QMainWindow):
@@ -12,7 +12,7 @@ class MainWindow(QMainWindow):
 
     def init_ui(self):
         self.setWindowTitle("Конспектер")
-        self.setGeometry(100, 100, 1200, 700)
+        self.setGeometry(100, 100, 1600, 900)
 
         self.main_layout = MainLayout(self.db_session)
         self.setCentralWidget(self.main_layout)

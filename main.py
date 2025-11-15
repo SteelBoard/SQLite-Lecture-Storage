@@ -1,7 +1,7 @@
 import sys
 from PySide6.QtWidgets import QApplication
 from database.database import Database
-from ui.main_ui import MainLayout
+from ui.main_layout import MainLayout
 
 
 def main():
