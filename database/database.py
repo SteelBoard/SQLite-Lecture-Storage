@@ -1,10 +1,8 @@
 import os
 
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-
-from models import Base
-
+from sqlalchemy.orm import sessionmaker, declarative_base
+from database.models import Base
 
 class Database:
 
